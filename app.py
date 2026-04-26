@@ -50,70 +50,70 @@ if os.path.exists(rapor_yolu):
     # Raporu şık bir kutu içinde gösterir
     st.info(rapor_icerigi)
 
-    # --- NÜKLEER ÇÖZÜM v2: MASKELİ İNDİRİCİ VE KALKAN ---
+    # --- KUSURSUZ (CRASH-PROOF) PDF MOTORU ---
     def create_pdf(text_content):
         from fpdf import FPDF
         import markdown
-        import urllib.request
         import os
         
-        font_reg = "Roboto-Regular.ttf"
-        font_bold = "Roboto-Bold.ttf"
-        
-        # 1. GitHub'ı kandırmak için "Tarayıcı Maskesi" takıyoruz
-        opener = urllib.request.build_opener()
-        opener.addheaders = [('User-Agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36')]
-        urllib.request.install_opener(opener)
-        
-        # Daha stabil "Raw" indirme linkleri
-        url_reg = "https://raw.githubusercontent.com/google/fonts/main/ofl/roboto/Roboto-Regular.ttf"
-        url_bold = "https://raw.githubusercontent.com/google/fonts/main/ofl/roboto/Roboto-Bold.ttf"
-        
-        # 2. İndirme Denemesi (Hata olursa Kalkan devreye girecek)
-        try:
-            if not os.path.exists(font_reg):
-                urllib.request.urlretrieve(url_reg, font_reg)
-            if not os.path.exists(font_bold):
-                urllib.request.urlretrieve(url_bold, font_bold)
-        except Exception as e:
-            st.warning("Font indirilemedi, yedek sistemle (güvenli mod) PDF oluşturuluyor...")
-            
         pdf = FPDF()
         pdf.add_page()
         
-        # 3. Kalkan Kontrolü: Fontlar gerçekten inmiş mi?
-        if os.path.exists(font_reg) and os.path.exists(font_bold):
-            pdf.add_font("Roboto", style="", fname=font_reg)
-            pdf.add_font("Roboto", style="B", fname=font_bold)
-            font_family = "Roboto"
-        else:
-            # İndirme engellenirse sistemi ÇÖKERTME, karakterleri düzelt ve devam et!
-            font_family = "helvetica"
-            tr_to_eng = str.maketrans("ıİşŞğĞçÇöÖüÜ", "iIsSgGcCooUU")
-            text_content = text_content.translate(tr_to_eng)
-
-        # --- BAŞLIK TASARIMI ---
-        pdf.set_font(font_family, style="B", size=16)
-        pdf.set_text_color(0, 51, 102)
+        # 1. Dosyanın kesin yolunu (Absolute Path) bulma
+        BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+        font_normal = os.path.join(BASE_DIR, "ARIAL.TTF")
+        font_bold = os.path.join(BASE_DIR, "ARIALBD.TTF")
+        
+        font_basariyla_yuklendi = False
+        
+        # 2. Font Yükleme Denemesi
+        try:
+            pdf.add_font("Arial", style="", fname=font_normal)
+            pdf.add_font("Arial", style="B", fname=font_bold)
+            font_basariyla_yuklendi = True
+        except Exception as e:
+            # Ekrana hatayı kırmızı değil, sarı uyarı olarak basar ve devam eder
+            st.warning(f"Sistem fontu yükleyemedi, yedek formata geçiliyor. Hata Detayı: {e}")
+        
+        # 3. Metin ve Başlık Ayarları (Font yüklenemezse çökmemesi için Türkçe harfleri temizler)
         baslik = "YÖNETİM KURULU - OTEL İTİBAR RAPORU"
         
-        if font_family == "helvetica":
-             baslik = baslik.translate(tr_to_eng)
-             
+        if not font_basariyla_yuklendi:
+            # Çökmeyi %100 engellemek için Türkçe karakterleri çeviriyoruz
+            tr_to_eng = str.maketrans("ıİşŞğĞçÇöÖüÜ", "iIsSgGcCooUU")
+            baslik = baslik.translate(tr_to_eng)
+            text_content = text_content.translate(tr_to_eng)
+            pdf.set_font("helvetica", size=11)
+        else:
+            pdf.set_font("Arial", size=11)
+        
+        # 4. Kurumsal Başlık Tasarımı
+        if font_basariyla_yuklendi:
+            pdf.set_font("Arial", style="B", size=16)
+        else:
+            pdf.set_font("helvetica", style="B", size=16)
+            
+        pdf.set_text_color(0, 51, 102)
         pdf.cell(0, 10, txt=baslik, ln=True, align='C')
         
+        # Başlığın altına çizgi
         pdf.set_draw_color(0, 51, 102)
         pdf.set_line_width(0.5)
         pdf.line(10, 22, 200, 22) 
         pdf.ln(10)
         
-        # --- METİN TASARIMI ---
-        pdf.set_font(font_family, size=11)
+        # 5. Metni HTML'e Çevir ve PDF'e Bas
+        if font_basariyla_yuklendi:
+            pdf.set_font("Arial", size=11)
+        else:
+            pdf.set_font("helvetica", size=11)
+            
         pdf.set_text_color(30, 30, 30)
-        
         html_content = markdown.markdown(text_content, extensions=['tables'])
-        html_content = f"<font face='{font_family}'>{html_content}</font>"
         
+        if font_basariyla_yuklendi:
+            html_content = f"<font face='Arial'>{html_content}</font>"
+            
         pdf.write_html(html_content)
         
         return bytes(pdf.output())
