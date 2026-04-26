@@ -60,9 +60,9 @@ if os.path.exists(rapor_yolu):
         
         # 1. Türkçe Karakter ve İtalik/Kalın Font Tanımlamaları
         try:
-            pdf.add_font("Arial", style="", fname="C:\\Windows\\Fonts\\arial.ttf")
-            pdf.add_font("Arial", style="B", fname="C:\\Windows\\Fonts\\arialbd.ttf")
-            pdf.add_font("Arial", style="I", fname="C:\\Windows\\Fonts\\ariali.ttf")
+            # Artık fontları C diskinde değil, projenin kendi klasöründe arayacak
+            pdf.add_font("Arial", style="", fname="arial.ttf")
+            pdf.add_font("Arial", style="B", fname="arialbd.ttf")
             pdf.set_font("Arial", size=11)
         except:
             st.warning("Arial fontu bulunamadı, sistem fontu kullanılıyor.")
