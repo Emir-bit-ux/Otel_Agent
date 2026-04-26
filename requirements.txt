@@ -5,3 +5,4 @@ firecrawl-py
 fpdf2
 markdown
 pandas
+plotly
