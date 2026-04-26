@@ -50,44 +50,28 @@ if os.path.exists(rapor_yolu):
     # Raporu şık bir kutu içinde gösterir
     st.info(rapor_icerigi)
 
-    # --- NÜKLEER ÇÖZÜM v3: CDN VE REQUESTS MOTORU ---
+    # --- KESİN ÇÖZÜM: LOKAL FONT MOTORU ---
     def create_pdf(text_content):
         from fpdf import FPDF
         import markdown
-        import requests # urllib yerine çok daha güçlü olan requests'i kullanıyoruz
         import os
         import streamlit as st
         
-        font_reg = "Roboto-Regular.ttf"
-        font_bold = "Roboto-Bold.ttf"
-        
-        # GitHub engellerini aşmak için özel geliştirici CDN'i kullanıyoruz
-        url_reg = "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/roboto/Roboto-Regular.ttf"
-        url_bold = "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/roboto/Roboto-Bold.ttf"
-        
-        # 1. CDN üzerinden Font İndirme Denemesi
-        try:
-            if not os.path.exists(font_reg):
-                r_reg = requests.get(url_reg, allow_redirects=True)
-                with open(font_reg, 'wb') as f:
-                    f.write(r_reg.content)
-                    
-            if not os.path.exists(font_bold):
-                r_bold = requests.get(url_bold, allow_redirects=True)
-                with open(font_bold, 'wb') as f:
-                    f.write(r_bold.content)
-        except Exception as e:
-            st.warning(f"Fontlar CDN'den çekilemedi, yedek mod devrede. Hata: {e}")
-            
         pdf = FPDF()
         pdf.add_page()
         
-        # 2. Font Kontrolü ve Yükleme
-        if os.path.exists(font_reg) and os.path.exists(font_bold):
-            pdf.add_font("Roboto", style="", fname=font_reg)
-            pdf.add_font("Roboto", style="B", fname=font_bold)
-            font_family = "Roboto"
-        else:
+        # GitHub'a elle yüklediğimiz, tamamen küçük harfli isimler
+        font_reg = "arial.ttf"
+        font_bold = "arialbd.ttf"
+        
+        try:
+            # Dosyaları yüklemeyi dener
+            pdf.add_font("Arial", style="", fname=font_reg)
+            pdf.add_font("Arial", style="B", fname=font_bold)
+            font_family = "Arial"
+        except Exception as e:
+            # Ola ki bulamazsa, sistemi çökmekten kurtaran kalkan
+            st.warning(f"Font dosyaları eksik, yedek mod devrede. Hata: {e}")
             font_family = "helvetica"
             tr_to_eng = str.maketrans("ıİşŞğĞçÇöÖüÜ", "iIsSgGcCooUU")
             text_content = text_content.translate(tr_to_eng)
@@ -97,6 +81,7 @@ if os.path.exists(rapor_yolu):
         pdf.set_text_color(0, 51, 102)
         baslik = "YÖNETİM KURULU - OTEL İTİBAR RAPORU"
         
+        # Font helvetica'ya düştüyse başlığın karakterlerini de temizle
         if font_family == "helvetica":
              baslik = baslik.translate(tr_to_eng)
              
