@@ -50,49 +50,69 @@ if os.path.exists(rapor_yolu):
     # Raporu şık bir kutu içinde gösterir
     st.info(rapor_icerigi)
 
-    # --- NÜKLEER ÇÖZÜM: %100 GARANTİLİ PDF MOTORU ---
+    # --- NÜKLEER ÇÖZÜM v2: MASKELİ İNDİRİCİ VE KALKAN ---
     def create_pdf(text_content):
         from fpdf import FPDF
         import markdown
         import urllib.request
         import os
         
-        # 1. Fontları İnternetten (Google'dan) Canlı Olarak İndir
         font_reg = "Roboto-Regular.ttf"
         font_bold = "Roboto-Bold.ttf"
         
-        # Eğer font sunucuda yoksa anında indir (Sadece saniyeler sürer)
-        if not os.path.exists(font_reg):
-            urllib.request.urlretrieve("https://github.com/google/fonts/raw/main/ofl/roboto/Roboto-Regular.ttf", font_reg)
-        if not os.path.exists(font_bold):
-            urllib.request.urlretrieve("https://github.com/google/fonts/raw/main/ofl/roboto/Roboto-Bold.ttf", font_bold)
-
-        # 2. PDF Motorunu Başlat ve İndirilen Yeni Fontları Tanıt
+        # 1. GitHub'ı kandırmak için "Tarayıcı Maskesi" takıyoruz
+        opener = urllib.request.build_opener()
+        opener.addheaders = [('User-Agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36')]
+        urllib.request.install_opener(opener)
+        
+        # Daha stabil "Raw" indirme linkleri
+        url_reg = "https://raw.githubusercontent.com/google/fonts/main/ofl/roboto/Roboto-Regular.ttf"
+        url_bold = "https://raw.githubusercontent.com/google/fonts/main/ofl/roboto/Roboto-Bold.ttf"
+        
+        # 2. İndirme Denemesi (Hata olursa Kalkan devreye girecek)
+        try:
+            if not os.path.exists(font_reg):
+                urllib.request.urlretrieve(url_reg, font_reg)
+            if not os.path.exists(font_bold):
+                urllib.request.urlretrieve(url_bold, font_bold)
+        except Exception as e:
+            st.warning("Font indirilemedi, yedek sistemle (güvenli mod) PDF oluşturuluyor...")
+            
         pdf = FPDF()
         pdf.add_page()
         
-        pdf.add_font("Roboto", style="", fname=font_reg)
-        pdf.add_font("Roboto", style="B", fname=font_bold)
-        
-        # 3. Kurumsal Başlık Tasarımı (Artık Roboto Fontuyla)
-        pdf.set_font("Roboto", style="B", size=16)
+        # 3. Kalkan Kontrolü: Fontlar gerçekten inmiş mi?
+        if os.path.exists(font_reg) and os.path.exists(font_bold):
+            pdf.add_font("Roboto", style="", fname=font_reg)
+            pdf.add_font("Roboto", style="B", fname=font_bold)
+            font_family = "Roboto"
+        else:
+            # İndirme engellenirse sistemi ÇÖKERTME, karakterleri düzelt ve devam et!
+            font_family = "helvetica"
+            tr_to_eng = str.maketrans("ıİşŞğĞçÇöÖüÜ", "iIsSgGcCooUU")
+            text_content = text_content.translate(tr_to_eng)
+
+        # --- BAŞLIK TASARIMI ---
+        pdf.set_font(font_family, style="B", size=16)
         pdf.set_text_color(0, 51, 102)
-        pdf.cell(0, 10, txt="YÖNETİM KURULU - OTEL İTİBAR RAPORU", ln=True, align='C')
+        baslik = "YÖNETİM KURULU - OTEL İTİBAR RAPORU"
         
-        # Başlığın Altına Çizgi
+        if font_family == "helvetica":
+             baslik = baslik.translate(tr_to_eng)
+             
+        pdf.cell(0, 10, txt=baslik, ln=True, align='C')
+        
         pdf.set_draw_color(0, 51, 102)
         pdf.set_line_width(0.5)
         pdf.line(10, 22, 200, 22) 
         pdf.ln(10)
         
-        # 4. Metni HTML'e Çevir ve PDF'e Bas
-        pdf.set_font("Roboto", size=11)
+        # --- METİN TASARIMI ---
+        pdf.set_font(font_family, size=11)
         pdf.set_text_color(30, 30, 30)
         
         html_content = markdown.markdown(text_content, extensions=['tables'])
-        
-        # Tüm metnin fontunu Roboto yap
-        html_content = f"<font face='Roboto'>{html_content}</font>"
+        html_content = f"<font face='{font_family}'>{html_content}</font>"
         
         pdf.write_html(html_content)
         
