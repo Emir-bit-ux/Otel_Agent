@@ -50,46 +50,50 @@ if os.path.exists(rapor_yolu):
     # Raporu şık bir kutu içinde gösterir
     st.info(rapor_icerigi)
 
-    # --- EN YENİ VE KUSURSUZ PDF MOTORU (HTML DESTEKLİ) ---
+    # --- NÜKLEER ÇÖZÜM: %100 GARANTİLİ PDF MOTORU ---
     def create_pdf(text_content):
         from fpdf import FPDF
-        import markdown # Metni HTML tablolarına ve listelerine çevirmek için
+        import markdown
+        import urllib.request
+        import os
         
+        # 1. Fontları İnternetten (Google'dan) Canlı Olarak İndir
+        font_reg = "Roboto-Regular.ttf"
+        font_bold = "Roboto-Bold.ttf"
+        
+        # Eğer font sunucuda yoksa anında indir (Sadece saniyeler sürer)
+        if not os.path.exists(font_reg):
+            urllib.request.urlretrieve("https://github.com/google/fonts/raw/main/ofl/roboto/Roboto-Regular.ttf", font_reg)
+        if not os.path.exists(font_bold):
+            urllib.request.urlretrieve("https://github.com/google/fonts/raw/main/ofl/roboto/Roboto-Bold.ttf", font_bold)
+
+        # 2. PDF Motorunu Başlat ve İndirilen Yeni Fontları Tanıt
         pdf = FPDF()
         pdf.add_page()
         
-        # 1. Türkçe Karakter ve İtalik/Kalın Font Tanımlamaları
-        try:
-            # Artık fontları C diskinde değil, projenin kendi klasöründe arayacak
-            pdf.add_font("Arial", style="", fname="arial.ttf")
-            pdf.add_font("Arial", style="B", fname="arialbd.ttf")
-            pdf.set_font("Arial", size=11)
-        except:
-            st.warning("Arial fontu bulunamadı, sistem fontu kullanılıyor.")
-            pdf.set_font("helvetica", size=11)
+        pdf.add_font("Roboto", style="", fname=font_reg)
+        pdf.add_font("Roboto", style="B", fname=font_bold)
         
-        # 2. Kurumsal Başlık Tasarımı
-        pdf.set_font("Arial", style="B", size=16)
+        # 3. Kurumsal Başlık Tasarımı (Artık Roboto Fontuyla)
+        pdf.set_font("Roboto", style="B", size=16)
         pdf.set_text_color(0, 51, 102)
         pdf.cell(0, 10, txt="YÖNETİM KURULU - OTEL İTİBAR RAPORU", ln=True, align='C')
         
-        # Başlığın altına çizgi
+        # Başlığın Altına Çizgi
         pdf.set_draw_color(0, 51, 102)
         pdf.set_line_width(0.5)
         pdf.line(10, 22, 200, 22) 
         pdf.ln(10)
         
-        # 3. Metni Kusursuz HTML'e Çevir (Tablolar dahil!)
-        pdf.set_font("Arial", size=11)
+        # 4. Metni HTML'e Çevir ve PDF'e Bas
+        pdf.set_font("Roboto", size=11)
         pdf.set_text_color(30, 30, 30)
         
-        # LLM'in çiğ metnini alır, içindeki |...| tabloları gerçek <table> etiketlerine çevirir
         html_content = markdown.markdown(text_content, extensions=['tables'])
         
-        # HTML'in fontunu genel tasarıma uydurmak için ufak bir stil hilesi
-        html_content = f"<font face='Arial'>{html_content}</font>"
+        # Tüm metnin fontunu Roboto yap
+        html_content = f"<font face='Roboto'>{html_content}</font>"
         
-        # 4. HTML'i PDF Sayfasına Çiz
         pdf.write_html(html_content)
         
         return bytes(pdf.output())
