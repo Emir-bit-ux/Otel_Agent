@@ -1,63 +1,24 @@
-# Long Beach Agent
+# OtelAgent — Hibrit Yapay Zeka Tabanlı Otel İtibar ve Operasyonel Analiz Sistemi
 
-# OtelAgent – Çoklu Ajan Destekli Misafir Yorum Analiz Sistemi
+Google Haritalar, TripAdvisor ve Şikayetvar kaynaklarından toplanan misafir yorumlarını **8 sabit departman** altında atomik **Aspect-Based Duygu Analizi** ile ayrıştıran, sayısal metrikleri **Pandas** ile deterministik olarak hesaplayan ve yönetim kurulu düzeyinde PDF raporları üreten hibrit analiz aracı.
 
-OtelAgent; oteller hakkında internette (Google Haritalar, TripAdvisor, Şikayetvar) yer alan misafir yorumlarını ve şikayetlerini CrewAI ajanları aracılığıyla toplayan, sınıflandıran ve departman bazlı analiz eden bir Python uygulamasıdır.
+## Mimari Yaklaşım (Neden Hibrit?)
+Dil modellerinin sayısal halüsinasyon ve yüzde uydurma riskini ortadan kaldırmak için görevler kesin olarak ayrılmıştır:
+- **Saf Python Veri Toplayıcı:** Serper API (Google Reviews & Search) ve Firecrawl v2 üzerinden platform bazlı karakter bütçesi ve bot duvarı filtresiyle veri toplar.
+- **Pydantic Zorlamalı LLM Katmanı (CrewAI + Gemini API):** Yabancı dil çevirisi, tek kaynak `LABELING_GUIDE.md` kurallarına göre atomik ayrıştırma, nitel tema özeti ve doğrulanmamış hipotez/aksiyon önerisi üretir.
+- **Deterministik Analitik Motor (Pandas):** Tüm adet, yüzde, Şikayetvar hariç oran, normalize metin tabanlı MD5 tekilleştirme, göreli tarih normalizasyonu (`YYYY-MM`) ve `n<5` eşikli Wilson %95 güven aralığı önceliklendirmesi Python tarafında hesaplanır.
+- **KVKK / Gizlilik Katmanı:** E-posta, telefon, kimlik numarası ve kullanıcı adları regex tabanlı PII filtresiyle otomatik maskelenir.
 
-## Proje İşleyişi
+## Özellikler
+- **Tam Hibrit Yönetim Raporu & Yerel PDF Motoru (`FPDF2`):** Türkçe karakter destekli, dinamik tarihli ve tablo tabanlı PDF raporu.
+- **Kaynak Yanlılığı Kontrolü:** Şikayetvar'ın yapısal olarak %100 olumsuz doğasını dengelemek için hem tüm kaynaklar hem de "Şikayetvar Hariç" oranları ayrı raporlanır.
+- **Rakip Kıyaslama & Gözlemsel Dağılım:** Varsayılan olarak yalnızca Google Haritalar üzerinden yanlılık kontrollü iki otel kıyaslaması ve kategorik aylık dağılım grafikleri.
+- **İzlenebilirlik ve Doğrulama:** `metadata.json` ile model fallback geçmişi, veri dönüşüm hunisi (`ham -> ayrıştırılan -> elenen -> N`) ve `evaluate_accuracy.py` ile kör çoklu-etiket değerlendirmesi.
 
-- **Veri Madencisi (Agent):** Serper API üzerinden Google Maps ve web kaynaklarındaki misafir yorumlarını tarar.
-- **Veri Düzenleyici & Çevirmen (Agents):** Ham metinleri temizler, yabancı yorumları analiz için Türkçeye çevirir ve yapısal JSON formatına dönüştürür.
-- **Analist & Danışman (Agents):** Yorumları F&B, Temizlik, Hizmet gibi departmanlara göre ayrıştırır; otel yönetimi için özet ve aksiyon raporu üretir.
-- **Yönetim Paneli:** Toplanan verileri ve departman dağılımını Streamlit arayüzünde görüntüler.
-
-## Kullanılan Teknolojiler
-
-- **Dil:** Python 3.12+
-- **Yapay Zeka:** CrewAI, Google Gemini
-- **Veri & API:** Serper API (Google Maps & Search), Requests
-- **Arayüz:** Streamlit
-
-## Kurulum
-
-1. Python 3.12+ kurulu olduğundan emin olun.
-2. Projeyi indirin veya klonlayın.
-3. Proje klasöründe sanal ortam oluşturun:
-
+## Kurulum ve Çalıştırma
 ```bash
-python3 -m venv venv
-```
-
-4. Sanal ortamı aktifleştirin:
-
-```bash
-source venv/bin/activate
-```
-
-5. Bağımlılıkları kurun:
-
-```bash
+git clone [https://github.com/Emir-bit-ux/](https://github.com/Emir-bit-ux/)<REPO_ADIN>.git
+cd Otel_Agent
+python -m venv venv
+.\venv\Scripts\activate
 pip install -r requirements.txt
-```
-
-6. `.env.example` dosyasını `.env` olarak kopyalayın ve kendi anahtarlarınızı girin:
-
-```bash
-cp .env.example .env
-```
-
-Gerekli değişkenler:
-- `SERPER_API_KEY`
-- `GEMINI_API_KEY`
-
-7. Uygulamayı çalıştırın:
-
-```bash
-python main.py
-```
-
-## Notlar
-
-- `.env` dosyası Git'e dahil edilmez.
-- Anahtarları kod içine yazmayın; sadece `.env` içinde saklayın.
-- `main.py` çalışma sırasında `.env` dosyasını otomatik okur.

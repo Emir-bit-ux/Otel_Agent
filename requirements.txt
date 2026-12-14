@@ -1,8 +1,11 @@
-streamlit
 crewai
-langchain-google-genai
 firecrawl-py
 fpdf2
-markdown
+openpyxl
 pandas
 plotly
+pydantic
+pytest
+python-dotenv
+requests
+streamlit
